@@ -1,0 +1,261 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A股日K分析终端</title>
+    <link rel="stylesheet" href="/styles.css?v=pool-all-link-v1" />
+  </head>
+  <body class="listing-page">
+    <main class="workspace">
+      <header class="topbar">
+        <div class="brand topbar-brand">
+        <strong class="brand-mark">A</strong>
+        <span class="brand-copy"><b>A-Share</b><small>Research Terminal</small></span>
+      </div>
+        <nav class="top-nav" aria-label="主功能导航">
+        <button class="nav-btn active" data-view="watchlists" title="股票池" aria-label="股票池"><span class="nav-icon">▦</span><span class="nav-label">股票池</span></button>
+        <button class="nav-btn" data-view="sector-analysis" title="板块分析" aria-label="板块分析"><span class="nav-icon">▤</span><span class="nav-label">板块分析</span></button>
+        <button class="nav-btn" data-view="index-strength" title="市场观察" aria-label="市场观察"><span class="nav-icon">≋</span><span class="nav-label">市场观察</span></button>
+      </nav>
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="searchInput" placeholder="搜索代码或名称" autocomplete="off" />
+          <div id="searchResults" class="search-results"></div>
+        </div>
+        <div class="status-line">
+          <span id="latestDate">--</span>
+          <span id="stockCount">--</span>
+          <span id="finalCount">--</span>
+        </div>
+      </header>
+
+      <section id="stockPoolView" class="content-grid app-view">
+        <section class="watch-pane">
+          <div class="pane-head">
+            <div>
+              <span class="eyebrow">Watchlists</span>
+              <h1>股票池</h1>
+            </div>
+            <button id="newWatchlistBtn" class="icon-btn" title="新建股票池">＋</button>
+          </div>
+          <div id="watchlistList" class="watchlist-list"></div>
+          <button id="manageWatchlistBtn" class="ghost-btn">管理当前股票池</button>
+        </section>
+
+        <section class="table-pane">
+          <div class="pane-toolbar">
+            <div>
+              <span class="eyebrow">Latest Signals</span>
+              <strong id="tableTitle">最终信号</strong>
+            </div>
+            <div class="toolbar-actions">
+              <label id="weakObservationToggleWrap" class="toolbar-check hidden"><input id="weakObservationToggle" type="checkbox" />显示弱观察</label>
+              <label id="screenTierFilterWrap" class="toolbar-filter hidden">层级<select id="screenTierFilter"><option value="primary">主选</option><option value="watch">观察</option><option value="deep_repair">深度修复</option><option value="all">全部</option></select></label>
+              <label id="screenSourceFilterWrap" class="toolbar-filter hidden">来源<select id="screenSourceFilter"><option value="all">全部</option></select></label>
+              <div class="view-switch" role="group" aria-label="股票池视图">
+                <button id="tableStyleBtn" class="view-switch-btn active" type="button" aria-pressed="true">列表</button>
+                <button id="cardStyleBtn" class="view-switch-btn" type="button" aria-pressed="false">图表</button>
+              </div>
+              <div id="cardRangeControl" class="range-switch hidden" role="group" aria-label="图表K线长度">
+                <button type="button" data-card-range="30">30日</button>
+                <button type="button" data-card-range="60">60日</button>
+                <button type="button" data-card-range="120">120日</button>
+                <button type="button" data-card-range="250">250日</button>
+              </div>
+              <button id="openSortBtn" class="ghost-btn">排序</button>
+              <button id="refreshBtn" class="primary-btn">刷新</button>
+            </div>
+          </div>
+          <div id="screenHealthBanner" class="screen-health hidden"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-sort="code">代码</th>
+                  <th>名称</th>
+                  <th id="sparklineHeader" class="sparkline-head">60日走势</th>
+                  <th data-sort="industry">行业</th>
+                  <th data-sort="qfq_close">价格</th>
+                  <th data-sort="change_pct">涨跌</th>
+                  <th data-sort="nearby_ema">附近均线</th>
+                  <th data-sort="ema_deviation_pct">均线偏离</th>
+                  <th data-sort="setup_event_date">事件日</th>
+                  <th data-sort="setup_score">状态 / 理由</th>
+                  <th data-sort="turnover_rate">换手</th>
+                  <th data-sort="adr5" title="True Range口径，含跳空波动">ADR5</th>
+                  <th data-sort="adr10" title="True Range口径，含跳空波动">ADR10</th>
+                  <th data-sort="adr20" title="True Range口径，含跳空波动">ADR20</th>
+                  <th data-sort="rps_20">RPS20</th>
+                  <th data-sort="rps_30">RPS30</th>
+                  <th data-sort="rps_50">RPS50</th>
+                  <th data-sort="rps_120">RPS120</th>
+                  <th data-sort="rps_250">RPS250</th>
+                  <th>监控</th>
+                  <th>来源</th>
+                </tr>
+              </thead>
+              <tbody id="stockRows"></tbody>
+            </table>
+          </div>
+          <div id="stockCardGrid" class="stock-card-grid hidden" aria-label="股票图表卡片"></div>
+          <div class="pagination-bar">
+            <span id="paginationInfo">--</span>
+            <div class="pagination-actions">
+              <button id="firstPageBtn" class="ghost-btn" type="button">首页</button>
+              <button id="prevPageBtn" class="ghost-btn" type="button">上一页</button>
+              <button id="nextPageBtn" class="ghost-btn" type="button">下一页</button>
+              <button id="lastPageBtn" class="ghost-btn" type="button">末页</button>
+            </div>
+          </div>
+          <div id="stockContextMenu" class="stock-context-menu hidden">
+            <div id="stockContextTitle" class="context-date">--</div>
+            <button id="removeFromWatchlistBtn" type="button">从当前股票池移除</button>
+          </div>
+        </section>
+
+        <section class="chart-pane">
+          <div class="chart-header">
+            <div>
+              <span id="chartCode" class="ticker">------</span>
+              <strong id="chartName">选择股票</strong>
+              <span id="chartChange" class="change">--</span>
+            </div>
+            <div class="anchor-controls">
+              <input id="anchorInput" placeholder="锚点: 2026-04-16,2026-05-20" />
+              <button id="applyAnchorsBtn" class="primary-btn">应用锚点</button>
+            </div>
+          </div>
+          <div class="chart-shell">
+            <canvas id="chartCanvas"></canvas>
+            <div id="tooltip" class="tooltip hidden"></div>
+          </div>
+          <div id="chartLegend" class="legend"></div>
+          <footer class="chart-footer">
+            <span>滚轮 / ↑↓ 切换当前股票池</span>
+            <span id="chartMeta">--</span>
+          </footer>
+        </section>
+      </section>
+
+      <section id="sectorAnalysisView" class="sector-analysis-view app-view hidden" aria-label="板块分析">
+        <header class="report-view-header">
+          <div class="report-header-actions">
+            <div class="report-tabs" role="tablist" aria-label="板块分析报告类型">
+              <button id="marketDecisionTab" class="report-tab active" type="button" role="tab" aria-selected="true" data-report="market-decision">板块分析报告</button>
+              <button id="profileIndustryTab" class="report-tab" type="button" role="tab" aria-selected="false" data-report="profile-industry">Final Signal 行业变化报告</button>
+            </div>
+            <div id="sectorReportDate" class="report-date">报告日期 --</div>
+          </div>
+        </header>
+        <div class="report-frame-shell">
+          <div id="sectorReportLoading" class="report-message">正在读取最新A股市场与板块决策报告...</div>
+          <div id="sectorReportEmpty" class="report-message hidden"></div>
+          <iframe id="sectorReportFrame" class="hidden" title="A股市场与板块决策报告"></iframe>
+        </div>
+      </section>
+
+      <section id="indexStrengthView" class="index-strength-view app-view hidden" aria-label="市场观察">
+        <header class="index-strength-header">
+          <div>
+            <span class="eyebrow">Market Observation</span>
+            <h1>市场观察</h1>
+          </div>
+          <div class="index-strength-meta">
+            <span id="indexStrengthDate">报告日期 --</span>
+            <button id="refreshIndexStrengthBtn" class="primary-btn" type="button">刷新</button>
+          </div>
+        </header>
+        <div class="report-frame-shell">
+          <div id="indexStrengthLoading" class="report-message">正在读取最新市场观察报告...</div>
+          <div id="indexStrengthEmpty" class="report-message hidden"></div>
+          <iframe id="indexStrengthFrame" class="hidden" title="A股市场观察报告"></iframe>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="watchlistDialog">
+      <form method="dialog" class="modal">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">Manage Watchlist</span>
+            <h2 id="watchlistDialogTitle">管理股票池</h2>
+          </div>
+          <button value="cancel" class="icon-btn">×</button>
+        </div>
+        <label>股票池名称<input id="watchlistNameInput" /></label>
+        <label>批量代码<textarea id="watchlistCodesInput" placeholder="每行、逗号或空格分隔 6 位代码"></textarea></label>
+        <label>监控启用代码<textarea id="monitorEnabledCodesInput" placeholder="只监控这里列出的代码；为空则不监控"></textarea></label>
+        <p id="watchlistInvalid" class="invalid"></p>
+        <div class="modal-actions">
+          <button id="deleteWatchlistBtn" type="button" class="danger-btn">删除</button>
+          <button value="cancel" class="ghost-btn">取消</button>
+          <button id="saveWatchlistBtn" type="button" class="primary-btn">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="monitorDialog">
+      <form method="dialog" class="modal monitor-modal">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">Monitor Lines</span>
+            <h2 id="monitorDialogTitle">监控设置</h2>
+          </div>
+          <button value="cancel" class="icon-btn">×</button>
+        </div>
+        <label class="monitor-master"><input id="monitorEnabledInput" type="checkbox" />启用该股票监控</label>
+        <div class="monitor-line-grid">
+          <label><input class="monitor-line-input" type="checkbox" value="ema9" />EMA9</label>
+          <label><input class="monitor-line-input" type="checkbox" value="ema21" />EMA21</label>
+          <label><input class="monitor-line-input" type="checkbox" value="avwap" />AVWAP</label>
+        </div>
+        <p class="monitor-hint">AVWAP 包含该股票当前设置的所有 anchor AVWAP 线。</p>
+        <p id="monitorInvalid" class="invalid"></p>
+        <div class="modal-actions">
+          <button value="cancel" class="ghost-btn">取消</button>
+          <button id="saveMonitorBtn" type="button" class="primary-btn">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="sortDialog">
+      <form method="dialog" class="modal sort-modal">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">Sort List</span>
+            <h2>列表排序</h2>
+          </div>
+          <button value="cancel" class="icon-btn">×</button>
+        </div>
+        <div class="sort-grid" role="radiogroup" aria-label="排序字段">
+          <label><input type="radio" name="sortField" value="default" />默认</label>
+          <label><input type="radio" name="sortField" value="change_pct" />涨跌</label>
+          <label><input type="radio" name="sortField" value="industry" />行业排序</label>
+          <label><input type="radio" name="sortField" value="setup_score" />策略评分</label>
+          <label><input type="radio" name="sortField" value="setup_event_date" />事件日</label>
+          <label><input type="radio" name="sortField" value="setup_age_days" />事件年龄</label>
+          <label><input type="radio" name="sortField" value="adr5" />ADR5</label>
+          <label><input type="radio" name="sortField" value="adr10" />ADR10</label>
+          <label><input type="radio" name="sortField" value="adr20" />ADR20</label>
+          <label><input type="radio" name="sortField" value="rps_20" />RPS20</label>
+          <label><input type="radio" name="sortField" value="rps_30" />RPS30</label>
+          <label><input type="radio" name="sortField" value="rps_50" />RPS50</label>
+          <label><input type="radio" name="sortField" value="rps_120" />RPS120</label>
+          <label><input type="radio" name="sortField" value="rps_250" />RPS250</label>
+        </div>
+        <div class="sort-direction" role="radiogroup" aria-label="排序方向">
+          <label><input type="radio" name="sortDirection" value="desc" />降序</label>
+          <label><input type="radio" name="sortDirection" value="asc" />升序</label>
+        </div>
+        <div class="modal-actions">
+          <button value="cancel" class="ghost-btn">关闭</button>
+          <button id="applySortBtn" type="button" class="primary-btn">应用排序</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js?v=pool-all-link-v1"></script>
+  </body>
+</html>
+

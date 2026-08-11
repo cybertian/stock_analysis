@@ -1,0 +1,9 @@
+{
+  "EcsHost": "your.ecs.host.or.ip",
+  "User": "root",
+  "SshPort": 22,
+  "RemoteRoot": "/opt/stock-app",
+  "IdentityFile": "C:\\path\\to\\your\\ssh_key",
+  "Universe": "all",
+  "Years": 2
+}

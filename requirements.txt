@@ -1,0 +1,6 @@
+pandas
+pyarrow
+pytdx
+mootdx
+requests
+matplotlib>=3.8,<4

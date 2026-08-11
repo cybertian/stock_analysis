@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A股K线图</title>
+    <link rel="stylesheet" href="/styles.css?v=screen-v3" />
+  </head>
+  <body class="tv-page watchlist-collapsed">
+    <header class="tv-topbar">
+      <button id="backBtn" class="ghost-btn">返回</button>
+      <button id="profileToggleBtn" class="ghost-btn side-toggle" type="button">Profile</button>
+      <div class="tv-symbol">
+        <span id="chartCode" class="ticker">------</span>
+        <strong id="chartName">--</strong>
+        <span id="chartChange" class="change">--</span>
+      </div>
+      <button id="chartMonitorBtn" class="ghost-btn chart-monitor-btn" type="button">监控</button>
+      <div id="timeframeControl" class="timeframe-control" role="group" aria-label="K line frequency">
+        <button type="button" data-frequency="daily">日K</button>
+        <button type="button" data-frequency="weekly">周K</button>
+      </div>
+      <div class="tv-search">
+        <input id="symbolInput" placeholder="代码 / 名称" autocomplete="off" />
+        <div id="searchResults" class="search-results"></div>
+      </div>
+      <div id="maControl" class="ma-control">
+        <button id="maMenuBtn" class="ghost-btn" type="button" aria-expanded="false" aria-controls="maMenu">均线</button>
+        <div id="maMenu" class="ma-menu hidden" role="group" aria-label="均线显示设置">
+          <label><input type="checkbox" data-ma-key="ma9" /><span class="ma-swatch" style="--ma-color:#2f7dff"></span>MA9</label>
+          <label><input type="checkbox" data-ma-key="ma21" /><span class="ma-swatch" style="--ma-color:#36b7a8"></span>MA21</label>
+          <label><input type="checkbox" data-ma-key="ma50" /><span class="ma-swatch" style="--ma-color:#dc2626"></span>MA50</label>
+          <label><input type="checkbox" data-ma-key="ma200" /><span class="ma-swatch" style="--ma-color:#8da2ff"></span>MA200</label>
+          <label><input type="checkbox" data-ma-key="ema9" checked /><span class="ma-swatch" style="--ma-color:#1d4ed8"></span>EMA9</label>
+          <label><input type="checkbox" data-ma-key="ema21" checked /><span class="ma-swatch" style="--ma-color:#0f766e"></span>EMA21</label>
+          <label><input type="checkbox" data-ma-key="ema50" /><span class="ma-swatch" style="--ma-color:#b91c1c"></span>EMA50</label>
+        </div>
+      </div>
+      <div class="anchor-controls">
+        <span class="anchor-label">AVWAP</span>
+        <div id="anchorChips" class="anchor-chips"><span>右键K线设置</span></div>
+      </div>
+      <button id="watchlistToggleBtn" class="ghost-btn side-toggle" type="button">Watchlist</button>
+      <button id="resetViewBtn" class="ghost-btn">复位</button>
+    </header>
+
+    <main class="tv-chart-layout">
+      <aside id="profilePanel" class="tv-profile-panel">
+        <div class="side-section profile-section">
+          <div class="side-section-head">
+            <span class="eyebrow">Profile</span>
+            <button id="profileCloseBtn" class="panel-close" type="button">隐藏</button>
+          </div>
+          <div id="profileContent" class="profile-content"></div>
+        </div>
+      </aside>
+      <div id="profileResizeHandle" class="profile-resize-handle" role="separator" aria-orientation="vertical"></div>
+      <section class="tv-chart-shell">
+        <div class="chart-tool-rail" aria-label="图表工具">
+          <button id="measureToolBtn" class="chart-tool-button" type="button" title="测量价格与区间" aria-label="测量" aria-pressed="false">↗</button>
+          <button id="trendLineToolBtn" class="chart-tool-button" type="button" title="绘制趋势线" aria-label="趋势线" aria-pressed="false">╱</button>
+          <button id="clearDrawingsBtn" class="chart-tool-button hidden" type="button" title="清除全部绘图" aria-label="清除绘图">×</button>
+        </div>
+        <canvas id="chartCanvas"></canvas>
+        <div id="tooltip" class="tooltip hidden"></div>
+        <div id="measureReadout" class="measure-readout hidden"></div>
+        <div id="sandboxPanel" class="sandbox-panel hidden">
+          <div class="sandbox-head">
+            <strong id="sandboxTitle">沙盘推演</strong>
+            <span id="sandboxStatus">--</span>
+          </div>
+          <form id="sandboxForm" class="sandbox-form">
+            <label>日期<input id="sandboxDate" type="text" readonly /></label>
+            <label>开盘<input id="sandboxOpen" type="number" step="0.01" min="0" required /></label>
+            <label>最高<input id="sandboxHigh" type="number" step="0.01" min="0" required /></label>
+            <label>最低<input id="sandboxLow" type="number" step="0.01" min="0" required /></label>
+            <label>收盘<input id="sandboxClose" type="number" step="0.01" min="0" required /></label>
+            <label>成交量<input id="sandboxVolume" type="number" step="1" min="0" required /></label>
+            <label>成交额<input id="sandboxAmount" type="number" step="1" min="0" placeholder="自动估算" /></label>
+            <button type="submit">添加下一日</button>
+            <button id="sandboxUndoBtn" type="button">撤销</button>
+            <button id="sandboxExitBtn" type="button">退出</button>
+          </form>
+        </div>
+        <div id="chartContextMenu" class="chart-context-menu hidden">
+          <div id="contextDate" class="context-date">--</div>
+          <button id="toggleAnchorBtn" type="button">设为 anchor day</button>
+          <button id="openContextMonitorBtn" type="button">监控设置</button>
+          <button id="startSandboxBtn" type="button">沙盘推演</button>
+          <div class="context-divider"></div>
+          <label class="context-watchlist-picker">
+            <span>加入到股票池</span>
+            <select id="contextWatchlistSelect"></select>
+          </label>
+          <button id="addToWatchlistBtn" type="button">加入并浏览</button>
+        </div>
+      </section>
+      <aside id="watchlistPanel" class="tv-watchlist-panel">
+        <div class="side-section watchlist-section">
+          <div class="side-section-head">
+            <span class="eyebrow">Watchlist</span>
+            <button id="watchlistCloseBtn" class="panel-close" type="button">隐藏</button>
+            <strong id="watchlistTitle">--</strong>
+          </div>
+          <div id="miniRows" class="mini-rows"></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="tv-footer">
+      <span id="chartLegend">--</span>
+      <span id="chartMeta">滚轮/双指缩放 · 拖拽平移 · 长按K线菜单 · 双击复位 · ↑↓切股</span>
+    </footer>
+
+    <dialog id="chartMonitorDialog">
+      <form method="dialog" class="modal monitor-modal">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">Monitor Lines</span>
+            <h2 id="chartMonitorDialogTitle">监控设置</h2>
+          </div>
+          <button value="cancel" class="icon-btn">×</button>
+        </div>
+        <label id="chartMonitorWatchlistWrap" class="monitor-watchlist-select">保存到股票池<select id="chartMonitorWatchlistSelect"></select></label>
+        <label class="monitor-master"><input id="chartMonitorEnabledInput" type="checkbox" />启用该股票监控</label>
+        <div class="monitor-line-grid">
+          <label><input class="chart-monitor-line-input" type="checkbox" value="ema9" />EMA9</label>
+          <label><input class="chart-monitor-line-input" type="checkbox" value="ema21" />EMA21</label>
+          <label><input class="chart-monitor-line-input" type="checkbox" value="avwap" />AVWAP</label>
+        </div>
+        <p class="monitor-hint">AVWAP 包含该股票当前设置的所有 anchor AVWAP 线。</p>
+        <p id="chartMonitorInvalid" class="invalid"></p>
+        <div class="modal-actions">
+          <button value="cancel" class="ghost-btn">取消</button>
+          <button id="saveChartMonitorBtn" type="button" class="primary-btn">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/chart_page.js?v=screen-v3"></script>
+  </body>
+</html>
